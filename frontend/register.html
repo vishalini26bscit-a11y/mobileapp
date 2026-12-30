@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PickupSafe — Safety Onboarding</title>
+  <style>
+    :root {
+      --bg: #f0f6f7;
+      --surface: #ffffff;
+      --primary: #0f766e;
+      --primary-hover: #0d5f59;
+      --primary-soft: #e6f4f3;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #d9e4e6;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #d7f0ec 0%, var(--bg) 45%, #e8f1f5 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 26px 28px 20px;
+      background: linear-gradient(135deg, #0f766e, #0e7490);
+      color: #fff;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+
+    .card-header h1 {
+      margin-top: 12px;
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .card-header p {
+      margin-top: 4px;
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 16px 28px 0;
+    }
+
+    .step-pill {
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      transition: background 0.25s ease;
+    }
+
+    .step-pill.active,
+    .step-pill.done {
+      background: var(--primary);
+    }
+
+    .step-meta {
+      padding: 8px 28px 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .card-body {
+      padding: 20px 28px 28px;
+    }
+
+    .step { display: none; animation: fade 0.2s ease; }
+    .step.active { display: block; }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step h2 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .step .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .role-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .role-option {
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .role-option:hover {
+      border-color: var(--primary);
+      background: #f8fcfc;
+    }
+
+    .role-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .role-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .role-option strong { display: block; font-size: 0.98rem; }
+    .role-option span { display: block; font-size: 0.83rem; color: var(--muted); }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .code-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .code-box small {
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .safety-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #5eead4;
+    }
+
+    .code-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    .summary div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px dashed #e2e8f0;
+      padding: 4px 0;
+    }
+
+    .summary div:last-child { border-bottom: none; }
+    .summary span:first-child { color: var(--muted); }
+    .summary strong { text-align: right; }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.05s, background 0.2s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      flex: 1;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .alert {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      display: none;
+    }
+
+    .alert.show { display: block; }
+    .alert.error { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+    .alert.success { background: var(--success-soft); color: var(--success); border: 1px solid #a7f3d0; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card" aria-label="PickupSafe Safety Onboarding Card">
+    <header class="card-header">
+      <div class="brand">
+        <div class="brand-badge">🛡️</div>
+        <span>PickupSafe</span>
+      </div>
+      <h1>Safety Onboarding Card</h1>
+      <p>Verify your role, link your school details, and generate your personal safety code.</p>
+    </header>
+
+    <div class="stepper" aria-hidden="true">
+      <div class="step-pill active" id="pill-1"></div>
+      <div class="step-pill" id="pill-2"></div>
+      <div class="step-pill" id="pill-3"></div>
+      <div class="step-pill" id="pill-4"></div>
+    </div>
+    <div class="step-meta" id="step-meta">Step 1 of 4 — Choose Your Role</div>
+
+    <div class="card-body">
+      <form id="onboarding-form" novalidate>
+        <!-- Step 1: Role -->
+        <section class="step active" id="step-1">
+          <h2>Who are you onboarding as?</h2>
+          <p class="hint">Your role unlocks tailored safety fields and verification controls.</p>
+          <div class="role-grid">
+            <div class="role-option selected" data-role="PARENT" role="button" tabindex="0">
+              <div class="role-icon">👨‍👩‍👧</div>
+              <div>
+                <strong>Parent / Guardian</strong>
+                <span>Trigger emergency pickups, authorize contacts, track live arrival.</span>
+              </div>
+            </div>
+            <div class="role-option" data-role="CLASS_TEACHER" role="button" tabindex="0">
+              <div class="role-icon">👩‍🏫</div>
+              <div>
+                <strong>Class Teacher</strong>
+                <span>Manage classroom pickup queues and verify release codes.</span>
+              </div>
+            </div>
+            <div class="role-option" data-role="DRIVER" role="button" tabindex="0">
+              <div class="role-icon">🚐</div>
+              <div>
+                <strong>Authorized Driver</strong>
+                <span>Accept pickup dispatches, share live GPS, complete safe handoffs.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2: Account Basics -->
+        <section class="step" id="step-2">
+          <h2>Your Contact Identity</h2>
+          <p class="hint">Used for emergency alerts and dual-factor handoff verification.</p>
+          <div class="field">
+            <label for="fullName">Full Name</label>
+            <input id="fullName" type="text" placeholder="e.g., Priya Nair" required />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="email">Email Address</label>
+              <input id="email" type="email" placeholder="you@example.com" required />
+            </div>
+            <div class="field">
+              <label for="phone">Mobile Number</label>
+              <input id="phone" type="tel" placeholder="+1 555 010 2020" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="password">Create Password</label>
+            <input id="password" type="password" placeholder="Minimum 8 characters" minlength="8" required />
+          </div>
+        </section>
+
+        <!-- Step 3: Role-Specific Fields -->
+        <section class="step" id="step-3">
+          <h2 id="role-step-title">Parent & Student Link</h2>
+          <p class="hint" id="role-step-hint">Connect your account to your child's classroom record.</p>
+
+          <!-- Parent fields -->
+          <div id="fields-PARENT">
+            <div class="field">
+              <label for="studentId">Student ID</label>
+              <input id="studentId" type="text" placeholder="e.g., STU-2026-0412" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="childName">Child Full Name</label>
+                <input id="childName" type="text" placeholder="e.g., Aarav Nair" />
+              </div>
+              <div class="field">
+                <label for="relationship">Relationship</label>
+                <select id="relationship">
+                  <option value="Mother">Mother</option>
+                  <option value="Father">Father</option>
+                  <option value="Guardian">Legal Guardian</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Class Teacher fields -->
+          <div id="fields-CLASS_TEACHER" class="hidden">
+            <div class="row-2">
+              <div class="field">
+                <label for="classSection">Class Section</label>
+                <input id="classSection" type="text" placeholder="e.g., Grade 4 - Section B" />
+              </div>
+              <div class="field">
+                <label for="staffId">Staff / Employee ID</label>
+                <input id="staffId" type="text" placeholder="e.g., TCH-108" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="roomNumber">Classroom / Gate Assignment</label>
+              <input id="roomNumber" type="text" placeholder="e.g., Room 204, East Gate" />
+            </div>
+          </div>
+
+          <!-- Driver fields -->
+          <div id="fields-DRIVER" class="hidden">
+            <div class="row-2">
+              <div class="field">
+                <label for="vehicleNumber">Vehicle Number</label>
+                <input id="vehicleNumber" type="text" placeholder="e.g., KA-01-AB-1234" />
+              </div>
+              <div class="field">
+                <label for="routeNumber">Route Number</label>
+                <input id="routeNumber" type="text" placeholder="e.g., R-12 North" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="licenseLast4">Driver License (Last 4 Digits)</label>
+              <input id="licenseLast4" type="text" maxlength="4" placeholder="e.g., 8842" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 4: Safety Code & Confirm -->
+        <section class="step" id="step-4">
+          <h2>Your Personal Safety Code</h2>
+          <p class="hint">Share this code only during authorized pickups or emergency verification.</p>
+          <div class="code-box">
+            <small id="code-label">Family Safety Code</small>
+            <div class="safety-code" id="safety-code">PS-FAM-0000</div>
+            <div class="code-actions">
+              <button type="button" class="btn-ghost-dark" id="copy-code-btn">Copy Code</button>
+              <button type="button" class="btn-ghost-dark" id="regen-code-btn">Regenerate</button>
+            </div>
+          </div>
+          <div class="summary" id="review-summary"></div>
+        </section>
+
+        <div class="alert error" id="error-box" role="alert"></div>
+        <div class="alert success" id="success-box" role="status"></div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary hidden" id="back-btn">Back</button>
+          <button type="button" class="btn btn-primary" id="next-btn">Continue</button>
+          <button type="submit" class="btn btn-primary hidden" id="submit-btn">Complete Onboarding</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = window.PICKUPSAFE_API_BASE || 'http://localhost:4000/api/v1';
+
+    const state = {
+      step: 1,
+      role: 'PARENT',
+      safetyCode: '',
+    };
+
+    const stepLabels = [
+      'Step 1 of 4 — Choose Your Role',
+      'Step 2 of 4 — Account Identity',
+      'Step 3 of 4 — Role Verification Details',
+      'Step 4 of 4 — Safety Code & Confirm',
+    ];
+
+    const roleMeta = {
+      PARENT: {
+        prefix: 'FAM',
+        codeLabel: 'Family Safety Code',
+        title: 'Parent & Student Link',
+        hint: "Connect your account to your child's classroom record.",
+      },
+      CLASS_TEACHER: {
+        prefix: 'TCH',
+        codeLabel: 'Staff Safety Code',
+        title: 'Classroom Assignment',
+        hint: 'Link your class section so emergency alerts reach you instantly.',
+      },
+      DRIVER: {
+        prefix: 'DRV',
+        codeLabel: 'Driver Verification Code',
+        title: 'Vehicle & Route Details',
+        hint: 'Register your vehicle and route for live pickup dispatches.',
+      },
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function generateSafetyCode(role) {
+      const prefix = roleMeta[role].prefix;
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let token = '';
+      for (let i = 0; i < 4; i++) {
+        token += chars[Math.floor(Math.random() * chars.length)];
+      }
+      state.safetyCode = `PS-${prefix}-${token}`;
+      el('code-label').textContent = roleMeta[role].codeLabel;
+      el('safety-code').textContent = state.safetyCode;
+    }
+
+    function showError(msg) {
+      const box = el('error-box');
+      box.textContent = msg;
+      box.classList.add('show');
+      el('success-box').classList.remove('show');
+    }
+
+    function clearAlerts() {
+      el('error-box').classList.remove('show');
+      el('success-box').classList.remove('show');
+    }
+
+    function updateRoleFields() {
+      ['PARENT', 'CLASS_TEACHER', 'DRIVER'].forEach((r) => {
+        el(`fields-${r}`).classList.toggle('hidden', r !== state.role);
+      });
+      el('role-step-title').textContent = roleMeta[state.role].title;
+      el('role-step-hint').textContent = roleMeta[state.role].hint;
+      generateSafetyCode(state.role);
+    }
+
+    function renderSummary() {
+      const rows = [
+        ['Role', state.role.replace('_', ' ')],
+        ['Name', el('fullName').value.trim()],
+        ['Email', el('email').value.trim()],
+        ['Phone', el('phone').value.trim()],
+      ];
+      if (state.role === 'PARENT') {
+        rows.push(['Student ID', el('studentId').value.trim()]);
+        rows.push(['Child', el('childName').value.trim()]);
+      } else if (state.role === 'CLASS_TEACHER') {
+        rows.push(['Class Section', el('classSection').value.trim()]);
+        rows.push(['Staff ID', el('staffId').value.trim()]);
+      } else {
+        rows.push(['Vehicle', el('vehicleNumber').value.trim()]);
+        rows.push(['Route', el('routeNumber').value.trim()]);
+      }
+      rows.push([roleMeta[state.role].codeLabel, state.safetyCode]);
+
+      el('review-summary').innerHTML = rows
+        .map(([k, v]) => `<div><span>${k}</span><strong>${v || '—'}</strong></div>`)
+        .join('');
+    }
+
+    function goToStep(step) {
+      state.step = step;
+      clearAlerts();
+      for (let i = 1; i <= 4; i++) {
+        el(`step-${i}`).classList.toggle('active', i === step);
+        const pill = el(`pill-${i}`);
+        pill.classList.toggle('active', i === step);
+        pill.classList.toggle('done', i < step);
+      }
+      el('step-meta').textContent = stepLabels[step - 1];
+      el('back-btn').classList.toggle('hidden', step === 1);
+      el('next-btn').classList.toggle('hidden', step === 4);
+      el('submit-btn').classList.toggle('hidden', step !== 4);
+      if (step === 4) renderSummary();
+    }
+
+    function validateStep(step) {
+      if (step === 2) {
+        if (!el('fullName').value.trim()) return 'Please enter your full name.';
+        if (!el('email').value.includes('@')) return 'Please enter a valid email address.';
+        if (!el('phone').value.trim()) return 'Please enter your mobile number.';
+        if (el('password').value.length < 8) return 'Password must be at least 8 characters.';
+      }
+      if (step === 3) {
+        if (state.role === 'PARENT' && !el('studentId').value.trim()) {
+          return 'Please enter the Student ID.';
+        }
+        if (state.role === 'CLASS_TEACHER' && !el('classSection').value.trim()) {
+          return 'Please enter your Class Section.';
+        }
+        if (state.role === 'DRIVER' && (!el('vehicleNumber').value.trim() || !el('routeNumber').value.trim())) {
+          return 'Please enter both Vehicle Number and Route Number.';
+        }
+      }
+      return null;
+    }
+
+    document.querySelectorAll('.role-option').forEach((card) => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.role-option').forEach((c) => c.classList.remove('selected'));
+        card.classList.add('selected');
+        state.role = card.dataset.role;
+        updateRoleFields();
+      });
+    });
+
+    el('next-btn').addEventListener('click', () => {
+      const error = validateStep(state.step);
+      if (error) return showError(error);
+      goToStep(Math.min(4, state.step + 1));
+    });
+
+    el('back-btn').addEventListener('click', () => goToStep(Math.max(1, state.step - 1)));
+    el('regen-code-btn').addEventListener('click', () => generateSafetyCode(state.role));
+
+    el('copy-code-btn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(state.safetyCode);
+        el('copy-code-btn').textContent = 'Copied!';
+        setTimeout(() => (el('copy-code-btn').textContent = 'Copy Code'), 1500);
+      } catch {
+        showError('Clipboard unavailable — please copy the code manually.');
+      }
+    });
+
+    el('onboarding-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlerts();
+      const submitBtn = el('submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+
+      const payload = {
+        role: state.role,
+        fullName: el('fullName').value.trim(),
+        email: el('email').value.trim(),
+        phone: el('phone').value.trim(),
+        passwordHash: el('password').value, // NOTE: Replace with server-side bcrypt/argon2 hashing in production auth route
+      };
+
+      const metadata = {
+        safetyCode: state.safetyCode,
+        ...(state.role === 'PARENT' && {
+          studentId: el('studentId').value.trim(),
+          childName: el('childName').value.trim(),
+          relationship: el('relationship').value,
+        }),
+        ...(state.role === 'CLASS_TEACHER' && {
+          classSection: el('classSection').value.trim(),
+          staffId: el('staffId').value.trim(),
+          roomNumber: el('roomNumber').value.trim(),
+        }),
+        ...(state.role === 'DRIVER' && {
+          vehicleNumber: el('vehicleNumber').value.trim(),
+          routeNumber: el('routeNumber').value.trim(),
+          licenseLast4: el('licenseLast4').value.trim(),
+        }),
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/users`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
+
+        localStorage.setItem('pickupsafe_onboarding', JSON.stringify({ user: body.data, metadata }));
+        const ok = el('success-box');
+        ok.textContent = `Onboarding complete! Saved account and safety code ${state.safetyCode}.`;
+        ok.classList.add('show');
+        submitBtn.textContent = 'Saved ✓';
+      } catch (err) {
+        showError(`Could not save to backend (${API_BASE}/users): ${err.message}`);
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Complete Onboarding';
+      }
+    });
+
+    updateRoleFields();
+  </script>
+</body>
+</html>
