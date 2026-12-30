@@ -52,7 +52,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
       ),
       CalculatorScreen(state: _appState),
       HistoryScreen(state: _appState),
-      const GuideScreen(),
+      GuideScreen(state: _appState),
     ];
 
     return MaterialApp(
