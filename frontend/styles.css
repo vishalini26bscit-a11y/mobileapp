@@ -20,13 +20,26 @@
 
 body {
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  background: var(--bg);
+  background-color: #0b1922;
+  background-image:
+    radial-gradient(at 12% 18%, rgba(16, 185, 129, 0.28) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(14, 165, 233, 0.26) 0px, transparent 50%),
+    radial-gradient(at 78% 82%, rgba(245, 158, 11, 0.16) 0px, transparent 48%),
+    radial-gradient(at 18% 86%, rgba(99, 102, 241, 0.22) 0px, transparent 50%),
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  background-attachment: fixed;
   color: var(--text);
   line-height: 1.5;
+  min-height: 100vh;
 }
 
 body.incident-mode {
-  background: #fef2f2;
+  background-color: #2b0b10;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(239, 68, 68, 0.35) 0px, transparent 55%),
+    radial-gradient(at 85% 80%, rgba(249, 115, 22, 0.22) 0px, transparent 50%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
 }
 
 body.incident-mode .topbar {
@@ -55,11 +68,13 @@ body.incident-mode .topbar {
 .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: var(--radius);
   padding: 20px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.22);
 }
 
 input, select, textarea {

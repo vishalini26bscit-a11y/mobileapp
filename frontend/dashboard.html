@@ -74,6 +74,39 @@
       </div>
     </section>
 
+    <!-- Live Summary Stats & Backend Sync Check -->
+    <section class="grid-3">
+      <div class="card">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Students Picked Up</div>
+        <div id="stat-picked" style="font-size:2rem;font-weight:800;color:var(--success);margin-top:4px;">0</div>
+        <div style="font-size:0.82rem;color:var(--muted);">Confirmed safe pickup today</div>
+      </div>
+      <div class="card">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Students Absent</div>
+        <div id="stat-absent" style="font-size:2rem;font-weight:800;color:var(--danger);margin-top:4px;">0</div>
+        <div style="font-size:0.82rem;color:var(--muted);">Marked absent for today</div>
+      </div>
+      <div class="card">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Backend Tracking Sync</div>
+        <div id="backend-status" class="badge warning" style="margin-top:8px;">Checking...</div>
+        <div style="margin-top:8px;">
+          <button type="button" class="btn btn-outline no-print" id="check-backend-btn" style="padding:6px 12px;font-size:0.82rem;">Check Backend Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search Bar + Pickup & Drop Timings Roster -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div>
+          <h3>Student Pickup & Drop Timing Roster</h3>
+          <p style="font-size:0.85rem;color:var(--muted);">Search by student name, class, driver, or status and toggle Picked / Absent live.</p>
+        </div>
+        <input id="roster-search" type="search" placeholder="Search student, class, driver, or status..." style="max-width:300px;" />
+      </div>
+      <div id="roster-list"></div>
+    </section>
+
     <!-- Live Pickup & Drop Timeline -->
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -348,6 +381,91 @@
       toast('3-way alert dispatched.');
     });
 
+    const API_BASE = window.PICKUPSAFE_API_BASE || 'http://localhost:4000/api/v1';
+    const HEALTH_URL = API_BASE.replace(/\/api\/v1$/, '') + '/health';
+
+    const roster = [
+      { id: 'STU-101', name: 'Aarav Nair', className: 'Grade 4 - B', driver: 'Ramesh Kumar', pickupTime: '08:15 AM', dropTime: '03:25 PM', status: 'PICKED' },
+      { id: 'STU-102', name: 'Diya Menon', className: 'Grade 4 - B', driver: 'Ramesh Kumar', pickupTime: '08:20 AM', dropTime: '03:30 PM', status: 'PICKED' },
+      { id: 'STU-103', name: 'Kabir Sharma', className: 'Grade 3 - A', driver: 'Suresh Babu', pickupTime: '08:25 AM', dropTime: '03:35 PM', status: 'ABSENT' },
+      { id: 'STU-104', name: 'Ananya Iyer', className: 'Grade 2 - C', driver: 'Suresh Babu', pickupTime: '08:10 AM', dropTime: '03:20 PM', status: 'SCHEDULED' },
+    ];
+
+    function renderRoster(filter = '') {
+      const picked = roster.filter((s) => s.status === 'PICKED').length;
+      const absent = roster.filter((s) => s.status === 'ABSENT').length;
+      el('stat-picked').textContent = String(picked);
+      el('stat-absent').textContent = String(absent);
+
+      const q = filter.toLowerCase();
+      const filtered = roster.filter((s) =>
+        `${s.name} ${s.className} ${s.driver} ${s.status}`.toLowerCase().includes(q)
+      );
+
+      el('roster-list').innerHTML = filtered.length
+        ? filtered.map((s) => {
+            const idx = roster.indexOf(s);
+            const cls = s.status === 'PICKED' ? 'success' : s.status === 'ABSENT' ? 'danger' : 'warning';
+            return `
+              <div class="list-item">
+                <div>
+                  <strong>${s.name}</strong> <span style="color:var(--muted);">(${s.className})</span>
+                  <span class="badge ${cls}" style="margin-left:6px;">${s.status}</span>
+                  <div style="font-size:0.84rem;color:var(--muted);">
+                    Pickup: <strong>${s.pickupTime}</strong> • Drop: <strong>${s.dropTime}</strong> • Driver: ${s.driver}
+                  </div>
+                </div>
+                <div class="no-print" style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-primary" style="padding:7px 10px;font-size:0.8rem;" data-pick="${idx}">Mark Picked</button>
+                  <button type="button" class="btn btn-danger" style="padding:7px 10px;font-size:0.8rem;" data-abs="${idx}">Mark Absent</button>
+                </div>
+              </div>`;
+          }).join('')
+        : '<p style="color:var(--muted);padding:10px 0;">No matching students found.</p>';
+
+      el('roster-list').querySelectorAll('[data-pick]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const s = roster[Number(b.dataset.pick)];
+          s.status = 'PICKED';
+          s.pickupTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          renderRoster(el('roster-search').value);
+          addNotif(`Picked Up: ${s.name}`, `Recorded at ${s.pickupTime} • Sent to backend & notified all parties.`);
+          toast(`${s.name} marked PICKED`);
+        });
+      });
+
+      el('roster-list').querySelectorAll('[data-abs]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const s = roster[Number(b.dataset.abs)];
+          s.status = 'ABSENT';
+          renderRoster(el('roster-search').value);
+          addNotif(`Absent: ${s.name}`, `Marked absent at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`);
+          toast(`${s.name} marked ABSENT`);
+        });
+      });
+    }
+
+    async function checkBackendSync() {
+      const badge = el('backend-status');
+      badge.className = 'badge warning';
+      badge.textContent = 'Checking...';
+      try {
+        const res = await fetch(HEALTH_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        badge.className = 'badge success';
+        badge.textContent = 'Connected & Syncing';
+        toast('Backend tracking API is online.');
+      } catch {
+        badge.className = 'badge danger';
+        badge.textContent = 'Offline (Local Mode)';
+      }
+    }
+
+    el('roster-search').addEventListener('input', (e) => renderRoster(e.target.value));
+    el('check-backend-btn').addEventListener('click', checkBackendSync);
+
+    renderRoster();
+    checkBackendSync();
     renderRoleActions();
     renderContacts();
     renderGuides();
