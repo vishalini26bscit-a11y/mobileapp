@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PickupSafe — Sign In</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .split {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+    }
+    .hero {
+      padding: 48px;
+      background: linear-gradient(155deg, #0f766e 0%, #0e7490 55%, #0f172a 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hero h1 { font-size: 2.1rem; line-height: 1.15; margin: 14px 0 10px; }
+    .hero p { color: rgba(255,255,255,0.85); max-width: 460px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(110, 231, 183, 0.4);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .tips { display: grid; gap: 12px; margin-top: 28px; }
+    .tip {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.9rem;
+    }
+    .auth-pane {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+    .auth-box { width: 100%; max-width: 430px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 12px;
+      margin: 18px 0;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 9px;
+      border-radius: 9px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tab.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .links {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 14px;
+      font-size: 0.86rem;
+    }
+    .links a, .links button {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    @media (max-width: 860px) {
+      .split { grid-template-columns: 1fr; }
+      .hero { padding: 30px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="split">
+    <section class="hero">
+      <div>
+        <div class="status-pill">● Community Readiness: ALL CLEAR</div>
+        <h1>PickupSafe Emergency Sign-In</h1>
+        <p>Fast, verified handoffs connecting Parents, Class Teachers, and Authorized Drivers when every minute counts.</p>
+        <div class="tips">
+          <div class="tip"><strong>High-Stress Access:</strong> Use the <em>Safety Code + PIN</em> tab if you need instant access without typing your password.</div>
+          <div class="tip"><strong>Three-Way Alerts:</strong> Every status change automatically notifies Parent, Class Teacher, and Assigned Driver.</div>
+          <div class="tip"><strong>Emergency Desk:</strong> School Security Hotline — <strong>+1 (555) 019-9110</strong></div>
+        </div>
+      </div>
+      <div style="font-size:0.82rem;color:rgba(255,255,255,0.65);margin-top:24px;">
+        PickupSafe © 2026 • Verified Child Pickup Network
+      </div>
+    </section>
+
+    <section class="auth-pane">
+      <div class="card auth-box">
+        <h2 style="font-size:1.4rem;">Welcome back</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Sign in to open your role-based PickupSafe workspace.</p>
+
+        <div class="tabs">
+          <button type="button" class="tab active" id="tab-password">Email & Password</button>
+          <button type="button" class="tab" id="tab-pin">Safety Code + PIN</button>
+        </div>
+
+        <form id="login-form">
+          <div class="field">
+            <label for="login-email">Email Address</label>
+            <input id="login-email" type="email" placeholder="parent.demo@pickupsafe.app" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+        </form>
+
+        <form id="pin-form" class="hidden">
+          <div class="field">
+            <label for="pin-identity">Email or Phone Number</label>
+            <input id="pin-identity" type="text" placeholder="you@example.com or +1555..." required />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="safety-code">Safety Code</label>
+              <input id="safety-code" type="text" placeholder="PS-FAM-XXXX" required />
+            </div>
+            <div class="field">
+              <label for="pin-code">Emergency PIN</label>
+              <input id="pin-code" type="password" maxlength="8" placeholder="4–8 digits" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-danger" style="width:100%;">Quick Emergency Sign-In</button>
+        </form>
+
+        <div class="links">
+          <button type="button" id="forgot-btn">Forgot password?</button>
+          <a href="register.html">New here? Safety Onboarding →</a>
+        </div>
+
+        <!-- Recovery panel -->
+        <div id="recovery-panel" class="hidden" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+          <h3 style="font-size:1rem;margin-bottom:8px;">Password Recovery & Verification</h3>
+          <div class="field">
+            <label for="recover-email">Account Email</label>
+            <input id="recover-email" type="email" placeholder="you@example.com" />
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary" id="send-reset-btn">Send Reset Code</button>
+            <button type="button" class="btn btn-outline" id="resend-verify-btn">Resend Verification</button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="reset-code">Reset Code</label>
+              <input id="reset-code" type="text" placeholder="6-digit code" />
+            </div>
+            <div class="field">
+              <label for="new-password">New Password</label>
+              <input id="new-password" type="password" placeholder="Min 8 chars" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" style="width:100%;" id="confirm-reset-btn">Reset Password</button>
+        </div>
+
+        <p id="auth-msg" style="margin-top:12px;font-size:0.86rem;"></p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = window.PICKUPSAFE_API_BASE || 'http://localhost:4000/api/v1';
+    const el = (id) => document.getElementById(id);
+
+    function setMsg(text, isError = false) {
+      const m = el('auth-msg');
+      m.textContent = text;
+      m.style.color = isError ? 'var(--danger)' : 'var(--success)';
+    }
+
+    el('tab-password').addEventListener('click', () => {
+      el('tab-password').classList.add('active');
+      el('tab-pin').classList.remove('active');
+      el('login-form').classList.remove('hidden');
+      el('pin-form').classList.add('hidden');
+    });
+
+    el('tab-pin').addEventListener('click', () => {
+      el('tab-pin').classList.add('active');
+      el('tab-password').classList.remove('active');
+      el('pin-form').classList.remove('hidden');
+      el('login-form').classList.add('hidden');
+    });
+
+    el('forgot-btn').addEventListener('click', () => {
+      el('recovery-panel').classList.toggle('hidden');
+    });
+
+    async function handleAuth(endpoint, payload) {
+      try {
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        localStorage.setItem('pickupsafe_token', data.token);
+        localStorage.setItem('pickupsafe_user', JSON.stringify(data.user));
+        setMsg(`Signed in as ${data.user.fullName} (${data.user.role}). Redirecting...`);
+        setTimeout(() => { window.location.href = `dashboard.html?role=${data.user.role}`; }, 600);
+      } catch (err) {
+        setMsg(err.message, true);
+      }
+    }
+
+    el('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleAuth('/auth/login', {
+        email: el('login-email').value.trim(),
+        password: el('login-password').value,
+      });
+    });
+
+    el('pin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleAuth('/auth/pin-login', {
+        emailOrPhone: el('pin-identity').value.trim(),
+        safetyCode: el('safety-code').value.trim(),
+        pin: el('pin-code').value.trim(),
+      });
+    });
+
+    el('send-reset-btn').addEventListener('click', async () => {
+      const email = el('recover-email').value.trim();
+      if (!email) return setMsg('Enter your account email first.', true);
+      const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setMsg(data.message + (data.devResetCode ? ` (Dev code: ${data.devResetCode})` : ''), !res.ok);
+    });
+
+    el('resend-verify-btn').addEventListener('click', async () => {
+      const email = el('recover-email').value.trim();
+      if (!email) return setMsg('Enter your account email first.', true);
+      const res = await fetch(`${API_BASE}/auth/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setMsg(data.message || data.error, !res.ok);
+    });
+
+    el('confirm-reset-btn').addEventListener('click', async () => {
+      const res = await fetch(`${API_BASE}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: el('recover-email').value.trim(),
+          resetCode: el('reset-code').value.trim(),
+          newPassword: el('new-password').value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setMsg(data.message || data.error, !res.ok);
+    });
+  </script>
+</body>
+</html>

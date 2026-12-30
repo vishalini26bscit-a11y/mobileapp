@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PickupSafe — Workspace</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .topbar {
+      background: #0f766e;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.1rem; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .shell { max-width: 1180px; margin: 22px auto; padding: 0 18px 40px; display: grid; gap: 18px; }
+    .timeline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .stage {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: #fff;
+      cursor: pointer;
+    }
+    .stage.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-left">
+      <span>🛡️ PickupSafe</span>
+      <span class="badge" id="role-badge" style="background:rgba(255,255,255,0.2);color:#fff;">PARENT</span>
+    </div>
+    <div class="topbar-right">
+      <select id="role-switch" style="width:auto;padding:7px 10px;font-weight:600;">
+        <option value="PARENT">Parent View</option>
+        <option value="CLASS_TEACHER">Class Teacher View</option>
+        <option value="DRIVER">Driver View</option>
+        <option value="ADMIN">Admin View</option>
+      </select>
+      <button type="button" class="btn btn-danger" id="incident-toggle">Activate Incident Mode</button>
+      <button type="button" class="btn btn-secondary" id="print-plan-btn">Export Plan Card</button>
+      <a href="login.html" class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.4);text-decoration:none;">Logout</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Incident Banner -->
+    <section id="incident-banner" class="card hidden" style="border-color:#fca5a5;background:#fef2f2;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="color:var(--danger);font-size:1.05rem;">🚨 INCIDENT MODE ACTIVE</strong>
+          <p style="font-size:0.88rem;color:#7f1d1d;">High-visibility emergency tracking enabled. Uncollected children are highlighted and alerts escalate to all channels.</p>
+        </div>
+        <button type="button" class="btn btn-danger" id="on-my-way-btn">On My Way / Confirm Safe Status</button>
+      </div>
+    </section>
+
+    <!-- Live Pickup & Drop Timeline -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2>Live Pickup & Drop Status Timeline</h2>
+          <p style="color:var(--muted);font-size:0.88rem;">Click any stage to update the backend and trigger a 3-way alert to Parent, Class Teacher, and Driver.</p>
+        </div>
+        <span class="badge warning" id="current-status-badge">Scheduled</span>
+      </div>
+      <div class="timeline no-print" id="timeline">
+        <button type="button" class="stage active" data-stage="Scheduled">Scheduled</button>
+        <button type="button" class="stage" data-stage="Picked Up">Picked Up</button>
+        <button type="button" class="stage" data-stage="In Transit">In Transit</button>
+        <button type="button" class="stage" data-stage="Arrived at Safe Zone">Arrived at Safe Zone</button>
+        <button type="button" class="stage" data-stage="Dropped Off">Dropped Off</button>
+        <button type="button" class="stage" data-stage="Confirmed">Confirmed</button>
+      </div>
+      <div id="role-actions" class="no-print" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </section>
+
+    <div class="grid-2">
+      <!-- Emergency Pickup Plan Builder -->
+      <section class="card">
+        <h3>Emergency Pickup Plan Builder</h3>
+        <div class="field" style="margin-top:10px;">
+          <label for="plan-child">Child Name</label>
+          <input id="plan-child" type="text" value="Aarav Nair" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="plan-zone">Safe Meetup Zone</label>
+            <input id="plan-zone" type="text" value="East Gate Safe Zone" />
+          </div>
+          <div class="field">
+            <label for="plan-contact">Primary Pickup Contact</label>
+            <input id="plan-contact" type="text" value="Karthik Nair (+15550101009)" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="plan-notes">Medical / Evacuation Notes</label>
+          <textarea id="plan-notes" rows="2">Mild peanut allergy; EpiPen in front office.</textarea>
+        </div>
+        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="save-draft-btn">Save Draft</button>
+          <button type="button" class="btn btn-primary" id="publish-plan-btn">Publish Plan</button>
+        </div>
+      </section>
+
+      <!-- Authorized Pickup Verification List -->
+      <section class="card">
+        <h3>Authorized Pickup Verification List</h3>
+        <div class="grid-2" style="margin-top:10px;">
+          <div class="field">
+            <label for="auth-name">Full Name</label>
+            <input id="auth-name" type="text" placeholder="e.g., Meera Nair" />
+          </div>
+          <div class="field">
+            <label for="auth-rel">Relationship</label>
+            <input id="auth-rel" type="text" placeholder="e.g., Aunt" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary no-print" id="add-auth-btn">Add Authorized Contact & Generate PIN</button>
+        <div id="auth-list"></div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <!-- Safety Guidance Library -->
+      <section class="card no-print">
+        <h3>Topic-Specific Safety Guidance Library</h3>
+        <input id="guide-search" type="search" placeholder="Search weather, lockdown, fire, medical..." style="margin:10px 0;" />
+        <div id="guide-list"></div>
+      </section>
+
+      <!-- Preparedness Checklists -->
+      <section class="card no-print">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Preparedness Checklists</h3>
+          <span class="badge success" id="checklist-pct">0% Complete</span>
+        </div>
+        <div id="checklist-items" style="margin-top:10px;"></div>
+      </section>
+    </div>
+
+    <!-- Notification Center -->
+    <section class="card no-print">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h3>Notification Center (Parent • Teacher • Driver)</h3>
+        <button type="button" class="btn btn-secondary" id="notify-all-btn">Send Test 3-Way Alert</button>
+      </div>
+      <div id="notif-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const params = new URLSearchParams(window.location.search);
+    let currentRole = params.get('role') || 'PARENT';
+    let incidentMode = false;
+
+    const authorizedContacts = [
+      { name: 'Karthik Nair', rel: 'Uncle', pin: '4821', active: true },
+    ];
+
+    const guidanceTopics = [
+      { topic: 'Severe Weather', tip: 'Move to interior safe zone and confirm pickup gate before departure.' },
+      { topic: 'Lockdown', tip: 'Do not approach campus until admin lifts lockdown and pushes clearance.' },
+      { topic: 'Fire / Evacuation', tip: 'Meet at the assigned East Gate assembly point with photo ID.' },
+      { topic: 'Medical Emergency', tip: 'Verify EpiPen/medication handoff and alert parent immediately.' },
+      { topic: 'Late Pickup', tip: 'Log updated ETA so the class teacher holds the child in the front office.' },
+    ];
+
+    const checklists = [
+      { label: 'Before Incident: Confirm authorized pickup list & PINs', done: false },
+      { label: 'Before Incident: Verify driver vehicle & route number', done: false },
+      { label: 'During Incident: Verify handler photo ID & PIN before release', done: false },
+      { label: 'During Incident: Confirm safe arrival in Notification Center', done: false },
+    ];
+
+    const notifications = [
+      { title: 'Driver En Route', body: 'Ramesh Kumar departed depot on Route R-12 for Aarav Nair.', read: false },
+    ];
+
+    function toast(msg) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function addNotif(title, body) {
+      notifications.unshift({ title, body, read: false });
+      renderNotifs();
+    }
+
+    function renderRoleActions() {
+      el('role-badge').textContent = currentRole.replace('_', ' ');
+      el('role-switch').value = currentRole;
+      const box = el('role-actions');
+      const actionsByRole = {
+        PARENT: ['Trigger Emergency Pickup', 'I Am On My Way'],
+        CLASS_TEACHER: ['Mark Ready for Pickup', 'Verify PIN & Release', 'Confirm Drop-off'],
+        DRIVER: ['Departed', 'At Stop', 'Child Boarded', 'Child Dropped'],
+        ADMIN: ['Broadcast Incident Alert', 'Verify All Classes'],
+      };
+      box.innerHTML = '';
+      (actionsByRole[currentRole] || []).forEach((label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-primary';
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          addNotif(`${currentRole.replace('_', ' ')}: ${label}`, `Updated by ${currentRole} at ${new Date().toLocaleTimeString()} • Notified Parent, Teacher & Driver.`);
+          toast(`Action saved: ${label}`);
+        });
+        box.appendChild(b);
+      });
+    }
+
+    function renderContacts() {
+      el('auth-list').innerHTML = authorizedContacts
+        .map((c, i) => `
+          <div class="list-item">
+            <div><strong>${c.name}</strong> <span style="color:var(--muted);">(${c.rel})</span><br><small>Verification PIN: <strong>${c.pin}</strong></small></div>
+            <button type="button" class="btn btn-secondary no-print" data-del="${i}">Delete</button>
+          </div>
+        `).join('');
+      el('auth-list').querySelectorAll('[data-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          authorizedContacts.splice(Number(btn.dataset.del), 1);
+          renderContacts();
+          toast('Authorized pickup contact removed.');
+        });
+      });
+    }
+
+    function renderGuides(filter = '') {
+      const q = filter.toLowerCase();
+      el('guide-list').innerHTML = guidanceTopics
+        .filter((g) => g.topic.toLowerCase().includes(q) || g.tip.toLowerCase().includes(q))
+        .map((g) => `<div class="list-item"><div><strong>${g.topic}</strong><div style="font-size:0.85rem;color:var(--muted);">${g.tip}</div></div><button type="button" class="btn btn-outline">Mark Reviewed</button></div>`)
+        .join('');
+      el('guide-list').querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { b.textContent = 'Reviewed ✓'; toast('Marked as reviewed.'); });
+      });
+    }
+
+    function renderChecklists() {
+      const doneCount = checklists.filter((c) => c.done).length;
+      el('checklist-pct').textContent = `${Math.round((doneCount / checklists.length) * 100)}% Complete`;
+      el('checklist-items').innerHTML = checklists
+        .map((c, i) => `<label class="list-item" style="cursor:pointer;"><span><input type="checkbox" style="width:auto;margin-right:8px;" data-chk="${i}" ${c.done ? 'checked' : ''} />${c.label}</span></label>`)
+        .join('');
+      el('checklist-items').querySelectorAll('[data-chk]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          checklists[Number(chk.dataset.chk)].done = chk.checked;
+          renderChecklists();
+          toast('Checklist progress saved.');
+        });
+      });
+    }
+
+    function renderNotifs() {
+      el('notif-list').innerHTML = notifications
+        .map((n, i) => `
+          <div class="list-item" style="${n.read ? 'opacity:0.7;' : 'border-color:var(--primary);'}">
+            <div><strong>${n.title}</strong><div style="font-size:0.85rem;color:var(--muted);">${n.body}</div></div>
+            <button type="button" class="btn btn-secondary" data-read="${i}">${n.read ? 'Acknowledged ✓' : 'Acknowledge'}</button>
+          </div>
+        `).join('');
+      el('notif-list').querySelectorAll('[data-read]').forEach((b) => {
+        b.addEventListener('click', () => {
+          notifications[Number(b.dataset.read)].read = true;
+          renderNotifs();
+          toast('Notification acknowledged.');
+        });
+      });
+    }
+
+    el('role-switch').addEventListener('change', (e) => { currentRole = e.target.value; renderRoleActions(); });
+
+    el('incident-toggle').addEventListener('click', () => {
+      incidentMode = !incidentMode;
+      document.body.classList.toggle('incident-mode', incidentMode);
+      el('incident-banner').classList.toggle('hidden', !incidentMode);
+      el('incident-toggle').textContent = incidentMode ? 'Exit Incident Mode' : 'Activate Incident Mode';
+      addNotif(incidentMode ? 'INCIDENT MODE ACTIVATED' : 'Incident Mode Cleared', `Triggered by ${currentRole} at ${new Date().toLocaleTimeString()}.`);
+      toast(incidentMode ? 'Incident Mode activated.' : 'Incident Mode cleared.');
+    });
+
+    el('on-my-way-btn').addEventListener('click', () => {
+      addNotif('Safe Status Update', 'Parent confirmed: On my way to safe zone.');
+      toast('Confirmed safe status & notified all parties.');
+    });
+
+    el('print-plan-btn').addEventListener('click', () => window.print());
+
+    el('timeline').querySelectorAll('.stage').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        el('timeline').querySelectorAll('.stage').forEach((s) => s.classList.remove('active'));
+        btn.classList.add('active');
+        const st = btn.dataset.stage;
+        el('current-status-badge').textContent = st;
+        addNotif(`Status: ${st}`, `${el('plan-child').value} moved to "${st}" at ${new Date().toLocaleTimeString()}.`);
+        toast(`Status updated to ${st}`);
+      });
+    });
+
+    el('save-draft-btn').addEventListener('click', () => toast('Emergency pickup plan saved as draft.'));
+    el('publish-plan-btn').addEventListener('click', () => {
+      addNotif('Plan Published', `Emergency pickup plan for ${el('plan-child').value} is now active.`);
+      toast('Plan published & shared with teacher/driver.');
+    });
+
+    el('add-auth-btn').addEventListener('click', () => {
+      const name = el('auth-name').value.trim();
+      const rel = el('auth-rel').value.trim() || 'Authorized Contact';
+      if (!name) return toast('Enter a contact name first.');
+      const pin = String(Math.floor(1000 + Math.random() * 9000));
+      authorizedContacts.push({ name, rel, pin, active: true });
+      el('auth-name').value = '';
+      el('auth-rel').value = '';
+      renderContacts();
+      toast(`Added ${name} with PIN ${pin}`);
+    });
+
+    el('guide-search').addEventListener('input', (e) => renderGuides(e.target.value));
+    el('notify-all-btn').addEventListener('click', () => {
+      addNotif('3-Way Test Alert', 'Dispatched simultaneously to Parent, Class Teacher, and Assigned Driver.');
+      toast('3-way alert dispatched.');
+    });
+
+    renderRoleActions();
+    renderContacts();
+    renderGuides();
+    renderChecklists();
+    renderNotifs();
+  </script>
+</body>
+</html>
