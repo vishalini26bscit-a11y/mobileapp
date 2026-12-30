@@ -46,9 +46,12 @@ class _RainWaterAppState extends State<RainWaterApp> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
+      DashboardScreen(
+        state: _appState,
+        onCalculate: () => setState(() => _selectedIndex = 1),
+      ),
       CalculatorScreen(state: _appState),
-      const HistoryScreen(),
+      HistoryScreen(state: _appState),
       const GuideScreen(),
     ];
 
