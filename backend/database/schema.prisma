@@ -1,0 +1,287 @@
+// PickupSafe Backend Prisma Schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PARENT
+  CLASS_TEACHER
+  DRIVER
+  ADMIN
+}
+
+enum PlanStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum PickupActionType {
+  PICKUP
+  DROP_OFF
+}
+
+enum PickupLogStatus {
+  REQUESTED
+  DRIVER_ASSIGNED
+  EN_ROUTE
+  ARRIVED
+  VERIFIED
+  COMPLETED
+  CANCELLED
+}
+
+enum TrackingEventType {
+  GPS_UPDATE
+  DISPATCH_ACCEPTED
+  EN_ROUTE
+  GEOFENCE_ARRIVAL
+  MANUAL_ARRIVAL
+  HANDOFF_VERIFIED
+  CANCELLED
+}
+
+enum NotificationChannel {
+  PUSH
+  SMS
+  EMAIL
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  role         UserRole
+  fullName     String   @map("full_name") @db.VarChar(150)
+  email        String   @unique @db.VarChar(255)
+  phone        String?  @unique @db.VarChar(30)
+  passwordHash String   @map("password_hash")
+  photoUrl     String?  @map("photo_url")
+  isVerified   Boolean  @default(false) @map("is_verified")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  childrenAsParent      Child[]               @relation("ParentChildren")
+  childrenAsTeacher     Child[]               @relation("TeacherChildren")
+  createdPlans          EmergencyPickupPlan[] @relation("PlanCreator")
+  defaultDriverPlans    EmergencyPickupPlan[] @relation("PlanDefaultDriver")
+  addedAuthorized       AuthorizedPickup[]    @relation("AuthorizedAddedBy")
+  linkedAuthorized      AuthorizedPickup[]    @relation("AuthorizedLinkedUser")
+  requestedLogs         PickupDropLog[]       @relation("LogRequestedBy")
+  driverLogs            PickupDropLog[]       @relation("LogDriver")
+  verifiedLogs          PickupDropLog[]       @relation("LogVerifiedBy")
+  trackingEvents        TrackingEvent[]       @relation("TrackingActor")
+  completedChecklists   SafetyChecklist[]     @relation("ChecklistCompletedBy")
+  completedTrainings    CompletedTraining[]
+  notificationsReceived NotificationHistory[] @relation("NotificationRecipient")
+
+  @@index([role])
+  @@map("users")
+}
+
+model Child {
+  id             String    @id @default(uuid()) @db.Uuid
+  parentId       String    @map("parent_id") @db.Uuid
+  classTeacherId String?   @map("class_teacher_id") @db.Uuid
+  fullName       String    @map("full_name") @db.VarChar(150)
+  dateOfBirth    DateTime? @map("date_of_birth") @db.Date
+  classroomName  String?   @map("classroom_name") @db.VarChar(100)
+  gradeLevel     String?   @map("grade_level") @db.VarChar(50)
+  photoUrl       String?   @map("photo_url")
+  medicalNotes   String?   @map("medical_notes")
+  emergencyNotes String?   @map("emergency_notes")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  parent             User                  @relation("ParentChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  classTeacher       User?                 @relation("TeacherChildren", fields: [classTeacherId], references: [id], onDelete: SetNull)
+  emergencyPlans     EmergencyPickupPlan[]
+  authorizedPickups  AuthorizedPickup[]
+  pickupDropLogs     PickupDropLog[]
+
+  @@index([parentId])
+  @@index([classTeacherId])
+  @@map("children")
+}
+
+model EmergencyPickupPlan {
+  id                  String     @id @default(uuid()) @db.Uuid
+  childId             String     @map("child_id") @db.Uuid
+  createdByUserId     String     @map("created_by_user_id") @db.Uuid
+  defaultDriverId     String?    @map("default_driver_id") @db.Uuid
+  planName            String     @map("plan_name") @db.VarChar(150)
+  status              PlanStatus @default(ACTIVE)
+  priorityOrder       Int        @default(1) @map("priority_order")
+  pickupLocation      String?    @map("pickup_location")
+  specialInstructions String?    @map("special_instructions")
+  requiresOtp         Boolean    @default(true) @map("requires_otp")
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
+
+  child             Child              @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy         User               @relation("PlanCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  defaultDriver     User?              @relation("PlanDefaultDriver", fields: [defaultDriverId], references: [id], onDelete: SetNull)
+  authorizedPickups AuthorizedPickup[]
+  pickupDropLogs    PickupDropLog[]
+
+  @@index([childId])
+  @@index([status])
+  @@map("emergency_pickup_plans")
+}
+
+model AuthorizedPickup {
+  id                String    @id @default(uuid()) @db.Uuid
+  childId           String    @map("child_id") @db.Uuid
+  planId            String?   @map("plan_id") @db.Uuid
+  addedByUserId     String    @map("added_by_user_id") @db.Uuid
+  linkedUserId      String?   @map("linked_user_id") @db.Uuid
+  fullName          String    @map("full_name") @db.VarChar(150)
+  relationship      String    @db.VarChar(80)
+  phone             String    @db.VarChar(30)
+  email             String?   @db.VarChar(255)
+  governmentIdLast4 String?   @map("government_id_last4") @db.VarChar(4)
+  photoUrl          String?   @map("photo_url")
+  isActive          Boolean   @default(true) @map("is_active")
+  validUntil        DateTime? @map("valid_until") @db.Timestamptz()
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  child          Child                @relation(fields: [childId], references: [id], onDelete: Cascade)
+  plan           EmergencyPickupPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  addedBy        User                 @relation("AuthorizedAddedBy", fields: [addedByUserId], references: [id], onDelete: Restrict)
+  linkedUser     User?                @relation("AuthorizedLinkedUser", fields: [linkedUserId], references: [id], onDelete: SetNull)
+  pickupDropLogs PickupDropLog[]
+
+  @@index([childId])
+  @@index([planId])
+  @@map("authorized_pickups")
+}
+
+model PickupDropLog {
+  id                 String           @id @default(uuid()) @db.Uuid
+  childId            String           @map("child_id") @db.Uuid
+  planId             String?          @map("plan_id") @db.Uuid
+  authorizedPickupId String?          @map("authorized_pickup_id") @db.Uuid
+  requestedById      String           @map("requested_by_id") @db.Uuid
+  driverId           String?          @map("driver_id") @db.Uuid
+  verifiedById       String?          @map("verified_by_id") @db.Uuid
+  actionType         PickupActionType @default(PICKUP) @map("action_type")
+  status             PickupLogStatus  @default(REQUESTED)
+  reason             String?
+  handoffCodeHash    String?          @map("handoff_code_hash")
+  codeExpiresAt      DateTime?        @map("code_expires_at") @db.Timestamptz()
+  verifiedAt         DateTime?        @map("verified_at") @db.Timestamptz()
+  completedAt        DateTime?        @map("completed_at") @db.Timestamptz()
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
+
+  child            Child                @relation(fields: [childId], references: [id], onDelete: Cascade)
+  plan             EmergencyPickupPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  authorizedPickup AuthorizedPickup?    @relation(fields: [authorizedPickupId], references: [id], onDelete: SetNull)
+  requestedBy      User                 @relation("LogRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  driver           User?                @relation("LogDriver", fields: [driverId], references: [id], onDelete: SetNull)
+  verifiedBy       User?                @relation("LogVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  trackingEvents   TrackingEvent[]
+  safetyChecklists SafetyChecklist[]
+  notifications    NotificationHistory[]
+
+  @@index([childId, createdAt(sort: Desc)])
+  @@index([driverId, status])
+  @@index([status])
+  @@map("pickup_drop_logs")
+}
+
+model TrackingEvent {
+  id          BigInt            @id @default(autoincrement())
+  pickupLogId String            @map("pickup_log_id") @db.Uuid
+  actorUserId String?           @map("actor_user_id") @db.Uuid
+  eventType   TrackingEventType @map("event_type")
+  latitude    Float?
+  longitude   Float?
+  heading     Float?
+  speedKmh    Float?            @map("speed_kmh")
+  notes       String?
+  recordedAt  DateTime          @default(now()) @map("recorded_at") @db.Timestamptz()
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz()
+
+  pickupLog PickupDropLog @relation(fields: [pickupLogId], references: [id], onDelete: Cascade)
+  actor     User?         @relation("TrackingActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([pickupLogId, recordedAt(sort: Desc)])
+  @@map("tracking_events")
+}
+
+model SafetyChecklist {
+  id            String    @id @default(uuid()) @db.Uuid
+  pickupLogId   String    @map("pickup_log_id") @db.Uuid
+  completedById String    @map("completed_by_id") @db.Uuid
+  itemKey       String    @map("item_key") @db.VarChar(80)
+  itemLabel     String    @map("item_label") @db.VarChar(200)
+  isChecked     Boolean   @default(false) @map("is_checked")
+  checkedAt     DateTime? @map("checked_at") @db.Timestamptz()
+  notes         String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  pickupLog   PickupDropLog @relation(fields: [pickupLogId], references: [id], onDelete: Cascade)
+  completedBy User          @relation("ChecklistCompletedBy", fields: [completedById], references: [id], onDelete: Restrict)
+
+  @@unique([pickupLogId, itemKey])
+  @@index([pickupLogId])
+  @@map("safety_checklists")
+}
+
+model CompletedTraining {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  trainingCode   String    @map("training_code") @db.VarChar(80)
+  trainingTitle  String    @map("training_title") @db.VarChar(200)
+  scorePercent   Int?      @map("score_percent")
+  certificateUrl String?   @map("certificate_url")
+  completedAt    DateTime  @default(now()) @map("completed_at") @db.Timestamptz()
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz()
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, trainingCode])
+  @@index([userId])
+  @@map("completed_trainings")
+}
+
+model NotificationHistory {
+  id           String              @id @default(uuid()) @db.Uuid
+  recipientId  String              @map("recipient_id") @db.Uuid
+  pickupLogId  String?             @map("pickup_log_id") @db.Uuid
+  channel      NotificationChannel
+  title        String              @db.VarChar(200)
+  body         String
+  status       NotificationStatus  @default(PENDING)
+  errorMessage String?             @map("error_message")
+  sentAt       DateTime?           @map("sent_at") @db.Timestamptz()
+  readAt       DateTime?           @map("read_at") @db.Timestamptz()
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz()
+
+  recipient User           @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  pickupLog PickupDropLog? @relation(fields: [pickupLogId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@index([pickupLogId])
+  @@index([status])
+  @@map("notification_history")
+}
